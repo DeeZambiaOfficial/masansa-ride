@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masansa Ride</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      color: #222;
+    }
+
+    header {
+      background: white;
+      padding: 15px;
+      text-align: center;
+      border-bottom: 3px solid #c99518;
+    }
+
+    .logo {
+      width: 180px;
+      max-width: 75%;
+      height: auto;
+    }
+
+    .location {
+      display: inline-block;
+      background: #fff4d6;
+      color: #805800;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    main {
+      max-width: 500px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 26px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-top: 0;
+      line-height: 1.5;
+    }
+
+    .booking-card {
+      background: white;
+      padding: 22px;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+      margin-top: 22px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 16px;
+      margin-bottom: 18px;
+    }
+
+    input:focus {
+      outline: 2px solid #c99518;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      background: #c99518;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:active {
+      background: #a77910;
+    }
+
+    .rider-card {
+      background: white;
+      padding: 18px;
+      border-radius: 15px;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .rider-card h3 {
+      margin-top: 0;
+    }
+
+    .rider-card p {
+      color: #666;
+      font-size: 14px;
+    }
+
+    #result {
+      margin-top: 15px;
+      line-height: 1.5;
+      color: #805800;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #777;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <img
+      src="masansa-ride-logo.png"
+      alt="Masansa Ride"
+      class="logo"
+    >
+    <br>
+    <span class="location">📍 Masansa, Zambia</span>
+  </header>
+
+  <main>
+
+    <h1>Book a Bike 🏍️</h1>
+    <p class="subtitle">Your Ride, Your Way.</p>
+
+    <section class="booking-card">
+
+      <form id="bookingForm">
+
+        <label for="pickup">📍 Pickup location</label>
+        <input
+          type="text"
+          id="pickup"
+          placeholder="Enter pickup location"
+          required
+        >
+
+        <label for="destination">🏁 Destination</label>
+        <input
+          type="text"
+          id="destination"
+          placeholder="Where are you going?"
+          required
+        >
+
+        <button type="submit">
+          🏍️ Book a Bike
+        </button>
+
+      </form>
+
+      <div id="result" role="status"></div>
+
+    </section>
+
+    <section class="rider-card">
+      <h3>🏍️ Motorbiker Portal</h3>
+      <p>Rider registration and login coming soon.</p>
+    </section>
+
+  </main>
+
+  <footer>
+    © 2026 Masansa Ride<br>
+    Your Ride, Your Way.
+  </footer>
+
+  <script>
+    document.getElementById("bookingForm")
+      .addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        document.getElementById("result").textContent =
+          "Booking preview only. Live bookings are not yet activated.";
+      });
+  </script>
+
+</body>
+</html>
