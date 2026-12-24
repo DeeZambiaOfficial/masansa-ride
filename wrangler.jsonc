@@ -1,0 +1,12 @@
+{
+  "name": "masansa-ride-api",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "masansa-ride-db",
+      "database_id": "4a62fedc-82d5-4b8d-ab15-06865f578b1e"
+    }
+  ]
+}
