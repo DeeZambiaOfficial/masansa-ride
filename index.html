@@ -2,206 +2,326 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Masansa Ride</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#c99518">
+<title>Masansa Ride</title>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<style>
+* {
+  box-sizing: border-box;
+}
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f7f7f7;
-      color: #222;
-    }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+  color: #222;
+}
 
-    header {
-      background: white;
-      padding: 15px;
-      text-align: center;
-      border-bottom: 3px solid #c99518;
-    }
+header {
+  background: white;
+  text-align: center;
+  padding: 15px;
+  border-bottom: 3px solid #c99518;
+}
 
-    .logo {
-      width: 180px;
-      max-width: 75%;
-      height: auto;
-    }
+.logo {
+  width: 180px;
+  max-width: 75%;
+  height: auto;
+}
 
-    .location {
-      display: inline-block;
-      background: #fff4d6;
-      color: #805800;
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 14px;
-      font-weight: bold;
-      margin-top: 10px;
-    }
+.location {
+  display: inline-block;
+  background: #fff4d6;
+  color: #805800;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  margin-top: 10px;
+}
 
-    main {
-      max-width: 500px;
-      margin: auto;
-      padding: 20px;
-    }
+main {
+  max-width: 500px;
+  margin: auto;
+  padding: 20px;
+}
 
-    h1 {
-      font-size: 26px;
-      margin-bottom: 8px;
-    }
+h1 {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
 
-    .subtitle {
-      color: #666;
-      margin-top: 0;
-      line-height: 1.5;
-    }
+.subtitle {
+  color: #666;
+  margin-top: 0;
+}
 
-    .booking-card {
-      background: white;
-      padding: 22px;
-      border-radius: 18px;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.08);
-      margin-top: 22px;
-    }
+.booking-card,
+.rider-card {
+  background: white;
+  padding: 20px;
+  border-radius: 18px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.07);
+  margin-top: 20px;
+}
 
-    label {
-      display: block;
-      font-weight: bold;
-      margin-bottom: 8px;
-    }
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
 
-    input {
-      width: 100%;
-      padding: 15px;
-      border: 1px solid #ddd;
-      border-radius: 10px;
-      font-size: 16px;
-      margin-bottom: 18px;
-    }
+input, select, textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  font-size: 16px;
+  background: white;
+  color: #222;
+  margin-bottom: 18px;
+}
 
-    input:focus {
-      outline: 2px solid #c99518;
-    }
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #c99518;
+}
 
-    button {
-      width: 100%;
-      padding: 16px;
-      border: none;
-      border-radius: 12px;
-      background: #c99518;
-      color: white;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-    }
+button {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 12px;
+  background: #c99518;
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
 
-    button:active {
-      background: #a77910;
-    }
+button:active {
+  background: #a77910;
+}
 
-    .rider-card {
-      background: white;
-      padding: 18px;
-      border-radius: 15px;
-      margin-top: 20px;
-      text-align: center;
-    }
+.rider-card {
+  text-align: center;
+}
 
-    .rider-card h3 {
-      margin-top: 0;
-    }
+.rider-card p {
+  color: #666;
+}
 
-    .rider-card p {
-      color: #666;
-      font-size: 14px;
-    }
+#result {
+  margin-top: 15px;
+  color: #805800;
+  line-height: 1.5;
+  white-space: pre-line;
+}
 
-    #result {
-      margin-top: 15px;
-      line-height: 1.5;
-      color: #805800;
-    }
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #777;
+  font-size: 13px;
+}
 
-    footer {
-      text-align: center;
-      padding: 25px;
-      color: #777;
-      font-size: 13px;
-    }
-  </style>
+[hidden] {
+  display: none !important;
+}
+</style>
 </head>
 
 <body>
 
-  <header>
-    <img
-      src="masansa-ride-logo.png"
-      alt="Masansa Ride"
-      class="logo"
-    >
-    <br>
-    <span class="location">📍 Masansa, Zambia</span>
-  </header>
+<header>
+  <img src="masansa-ride-logo.png"
+       alt="Masansa Ride"
+       class="logo">
+  <br>
+  <span class="location">📍 Masansa, Zambia</span>
+</header>
 
-  <main>
+<main>
 
-    <h1>Book a Bike 🏍️</h1>
-    <p class="subtitle">Your Ride, Your Way.</p>
+<h1>Book a Bike 🏍️</h1>
+<p class="subtitle">Your Ride, Your Way.</p>
 
-    <section class="booking-card">
+<section class="booking-card">
 
-      <form id="bookingForm">
+<form id="bookingForm">
 
-        <label for="pickup">📍 Pickup location</label>
-        <input
-          type="text"
-          id="pickup"
-          placeholder="Enter pickup location"
-          required
-        >
+<label for="pickup">📍 Pickup location</label>
+<select id="pickup" required>
+  <option value="">Select pickup location</option>
+</select>
 
-        <label for="destination">🏁 Destination</label>
-        <input
-          type="text"
-          id="destination"
-          placeholder="Where are you going?"
-          required
-        >
+<div id="pickupOtherBox" hidden>
+  <input id="pickupOther"
+         placeholder="Enter pickup location">
+</div>
 
-        <button type="submit">
-          🏍️ Book a Bike
-        </button>
+<label for="destination">🏁 Destination</label>
+<select id="destination" required>
+  <option value="">Select destination</option>
+</select>
 
-      </form>
+<div id="destinationOtherBox" hidden>
+  <input id="destinationOther"
+         placeholder="Enter destination">
+</div>
 
-      <div id="result" role="status"></div>
+<label for="fare">💰 Your offered fare (K)</label>
+<input type="number"
+       id="fare"
+       placeholder="Example: K20"
+       min="1"
+       step="0.01"
+       required>
 
-    </section>
+<label for="notes">📝 Additional directions</label>
+<textarea id="notes"
+          rows="3"
+          placeholder="Landmark or directions (optional)">
+</textarea>
 
-    <section class="rider-card">
-      <h3>🏍️ Motorbiker Portal</h3>
-      <p>Rider registration and login coming soon.</p>
-    </section>
+<button type="submit">
+  🏍️ Request a Bike
+</button>
 
-  </main>
+</form>
 
-  <footer>
-    © 2026 Masansa Ride<br>
-    Your Ride, Your Way.
-  </footer>
+<div id="result" role="status"></div>
 
-  <script>
-    document.getElementById("bookingForm")
-      .addEventListener("submit", function(event) {
-        event.preventDefault();
+</section>
 
-        document.getElementById("result").textContent =
-          "Booking preview only. Live bookings are not yet activated.";
-      });
-  </script>
+<section class="rider-card">
+  <h3>🏍️ Motorbiker Portal</h3>
+  <p>Rider registration and login coming soon.</p>
+</section>
+
+</main>
+
+<footer>
+  © 2026 Masansa Ride<br>
+  Your Ride, Your Way.
+</footer>
+
+<script>
+
+const locations = [
+  "Masansa Market",
+  "Luano Market",
+  "Twikatane Primary School",
+  "Twikatane Secondary School",
+  "Masansa Primary School",
+  "Masansa Secondary School",
+  "Masansa Hospital",
+  "New Market",
+  "Mboroma Lodge",
+  "Lusaka Bus Station",
+  "Mkushi Bus Station",
+  "Kapiri Bus Station",
+  "Kawama",
+  "Kwilanzi 1",
+  "Masansa Lodge",
+  "Nkhomo Lodge",
+  "Mupundu",
+  "Chipya",
+  "Kwa Sampa",
+  "Kuma Tower",
+  "Jehovah's Witnesses Kwilanzi",
+  "Jehovah's Witnesses Twikatane",
+  "SDA Church Central",
+  "SDA Church Twikatane",
+  "SDA Church Kamuchanga",
+  "FRA",
+  "Panuma Bar and Grill",
+  "M Square M'2",
+  "Kwilanzi 2",
+  "Pembe",
+  "Kwesu Kwilala Lodge",
+  "Life Is a Journey Lodge"
+];
+
+function fillLocations(id) {
+  const select = document.getElementById(id);
+
+  locations.forEach(function(location) {
+    const option = document.createElement("option");
+    option.value = location;
+    option.textContent = location;
+    select.appendChild(option);
+  });
+
+  const other = document.createElement("option");
+  other.value = "other";
+  other.textContent = "Other location";
+  select.appendChild(other);
+}
+
+fillLocations("pickup");
+fillLocations("destination");
+
+function setupOther(id) {
+  const select = document.getElementById(id);
+  const box = document.getElementById(id + "OtherBox");
+  const input = document.getElementById(id + "Other");
+
+  select.addEventListener("change", function() {
+    const isOther = select.value === "other";
+    box.hidden = !isOther;
+    input.required = isOther;
+  });
+}
+
+setupOther("pickup");
+setupOther("destination");
+
+function getLocation(id) {
+  const value = document.getElementById(id).value;
+
+  if (value === "other") {
+    return document.getElementById(id + "Other").value.trim();
+  }
+
+  return value;
+}
+
+document.getElementById("bookingForm")
+.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const pickup = getLocation("pickup");
+  const destination = getLocation("destination");
+  const fare = Number(document.getElementById("fare").value);
+  const notes = document.getElementById("notes").value.trim();
+  const result = document.getElementById("result");
+
+  if (!pickup || !destination) {
+    result.textContent = "Please enter both locations.";
+    return;
+  }
+
+  if (pickup.toLowerCase() === destination.toLowerCase()) {
+    result.textContent =
+      "Please choose a different destination.";
+    return;
+  }
+
+  result.textContent =
+    "Booking preview\n\n" +
+    "Pickup: " + pickup + "\n" +
+    "Destination: " + destination + "\n" +
+    "Offered fare: K" + fare.toFixed(2) + "\n" +
+    (notes ? "Directions: " + notes + "\n" : "") +
+    "\nDemo only. No request has been sent to a motorbiker.";
+});
+
+</script>
 
 </body>
 </html>
