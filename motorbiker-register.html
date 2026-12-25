@@ -96,7 +96,6 @@ footer {
 
 <main>
   <h1>Register as a Motorbiker</h1>
-
   <p>Register your account for admin approval.</p>
 
   <section class="card">
@@ -119,6 +118,12 @@ footer {
         minlength="8" maxlength="128"
         autocomplete="new-password"
         placeholder="At least 8 characters">
+
+      <label for="confirmPassword">Confirm password</label>
+      <input id="confirmPassword" type="password" required
+        minlength="8" maxlength="128"
+        autocomplete="new-password"
+        placeholder="Enter password again">
 
       <button id="submitBtn" type="submit">
         🏍️ Register Motorbiker
@@ -145,15 +150,26 @@ const button = document.getElementById("submitBtn");
 form.addEventListener("submit", async function(event) {
   event.preventDefault();
 
+  result.textContent = "";
+
+  const password = document.getElementById("password").value;
+  const confirmPassword =
+    document.getElementById("confirmPassword").value;
+
+  if (password !== confirmPassword) {
+    result.style.color = "red";
+    result.textContent = "Passwords do not match.";
+    return;
+  }
+
   button.disabled = true;
   button.textContent = "Registering...";
-  result.textContent = "";
 
   const data = {
     name: document.getElementById("name").value.trim(),
     phone: document.getElementById("phone").value.trim(),
     bike_registration: document.getElementById("bike").value.trim(),
-    password: document.getElementById("password").value
+    password: password
   };
 
   try {
