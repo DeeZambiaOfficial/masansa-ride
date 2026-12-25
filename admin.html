@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <title>Admin Dashboard | Masansa Ride</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6fa;
+      color: #17243b;
+    }
+
+    header {
+      background: #0759cf;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    main {
+      max-width: 900px;
+      margin: auto;
+      padding: 18px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 15px;
+      box-shadow: 0 3px 12px #00000012;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 13px;
+      border-radius: 9px;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+
+    input {
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #0759cf;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .approve {
+      background: #168447;
+    }
+
+    .reject {
+      background: #d93636;
+    }
+
+    .logout {
+      background: #475569;
+    }
+
+    .status {
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .pending {
+      color: #b77900;
+    }
+
+    .approved {
+      color: #168447;
+    }
+
+    .rejected {
+      color: #d93636;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>🟦 Masansa Ride</h1>
+  <p>Admin Dashboard</p>
+</header>
+
+<main>
+
+  <section class="card" id="loginSection">
+    <h2>Admin Login</h2>
+
+    <form id="loginForm">
+      <input
+        type="password"
+        id="adminPassword"
+        placeholder="Enter admin password"
+        autocomplete="current-password"
+        required
+      >
+
+      <button type="submit">Login</button>
+    </form>
+
+    <p id="loginMessage"></p>
+  </section>
+
+  <section id="dashboard" hidden>
+
+    <div class="card">
+      <h2>Motorbiker Management</h2>
+
+      <p id="summary"></p>
+
+      <button id="refreshBtn">Refresh List</button>
+      <button class="logout" id="logoutBtn">Logout</button>
+    </div>
+
+    <p id="dashboardMessage"></p>
+
+    <div id="motorbikerList"></div>
+
+  </section>
+
+</main>
+
+<script>
+  const API =
+    "https://masansa-ride-api.danielnyiro2.workers.dev";
+
+  let adminPassword = "";
+
+  const loginSection =
+    document.getElementById("loginSection");
+
+  const dashboard =
+    document.getElementById("dashboard");
+
+  const loginMessage =
+    document.getElementById("loginMessage");
+
+  const dashboardMessage =
+    document.getElementById("dashboardMessage");
+
+  const motorbikerList =
+    document.getElementById("motorbikerList");
+
+  async function adminRequest(path, options = {}) {
+    const response = await fetch(API + path, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + adminPassword
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Request failed.");
+    }
+
+    return data;
+  }
+
+  async function loadMotorbikers() {
+    const data = await adminRequest(
+      "/api/admin/motorbikers"
+    );
+
+    const riders = data.motorbikers || [];
+
+    motorbikerList.replaceChildren();
+
+    const pending = riders.filter(
+      r => r.status === "pending"
+    ).length;
+
+    const approved = riders.filter(
+      r => r.status === "approved"
+    ).length;
+
+    const rejected = riders.filter(
+      r => r.status === "rejected"
+    ).length;
+
+    document.getElementById("summary").textContent =
+      `Total: ${riders.length} | Pending: ${pending} | ` +
+      `Approved: ${approved} | Rejected: ${rejected}`;
+
+    if (!riders.length) {
+      motorbikerList.textContent =
+        "No motorbikers registered yet.";
+      return;
+    }
+
+    riders.forEach(rider => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const name = document.createElement("h3");
+      name.textContent = rider.name;
+
+      const phone = document.createElement("p");
+      phone.textContent = "Phone: " + rider.phone;
+
+      const bike = document.createElement("p");
+      bike.textContent =
+        "Bike registration: " + rider.bike_registration;
+
+      const status = document.createElement("p");
+      status.className = "status " + rider.status;
+      status.textContent = "Status: " + rider.status;
+
+      card.append(name, phone, bike, status);
+
+      if (rider.status === "pending") {
+        const approve = document.createElement("button");
+        approve.className = "approve";
+        approve.textContent = "Approve";
+
+        approve.onclick = () =>
+          updateStatus(rider.id, "approved");
+
+        const reject = document.createElement("button");
+        reject.className = "reject";
+        reject.textContent = "Reject";
+
+        reject.onclick = () =>
+          updateStatus(rider.id, "rejected");
+
+        card.append(approve, reject);
+      }
+
+      motorbikerList.appendChild(card);
+    });
+  }
+
+  async function updateStatus(id, status) {
+    if (!confirm("Change this motorbiker to " + status + "?")) {
+      return;
+    }
+
+    try {
+      await adminRequest("/api/admin/motorbikers/status", {
+        method: "POST",
+        body: JSON.stringify({ id, status })
+      });
+
+      dashboardMessage.textContent =
+        "Motorbiker " + status + " successfully.";
+
+      await loadMotorbikers();
+
+    } catch (error) {
+      dashboardMessage.textContent = error.message;
+    }
+  }
+
+  document.getElementById("loginForm")
+    .addEventListener("submit", async event => {
+      event.preventDefault();
+
+      adminPassword =
+        document.getElementById("adminPassword").value;
+
+      loginMessage.textContent = "Logging in...";
+
+      try {
+        await loadMotorbikers();
+
+        loginSection.hidden = true;
+        dashboard.hidden = false;
+
+        document.getElementById("adminPassword").value = "";
+        loginMessage.textContent = "";
+
+      } catch (error) {
+        adminPassword = "";
+        loginMessage.textContent = error.message;
+      }
+    });
+
+  document.getElementById("refreshBtn").onclick =
+    async () => {
+      try {
+        await loadMotorbikers();
+        dashboardMessage.textContent = "List refreshed.";
+      } catch (error) {
+        dashboardMessage.textContent = error.message;
+      }
+    };
+
+  document.getElementById("logoutBtn").onclick = () => {
+    adminPassword = "";
+    motorbikerList.replaceChildren();
+    dashboard.hidden = true;
+    loginSection.hidden = false;
+    dashboardMessage.textContent = "";
+  };
+</script>
+
+</body>
+</html>
