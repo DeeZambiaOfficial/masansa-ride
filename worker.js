@@ -4,7 +4,7 @@ const headers = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "https://deezambiaofficial.github.io",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Cache-Control": "no-store"
 };
 
@@ -221,6 +221,98 @@ export default {
           success: false,
           message: "Unable to submit ride request."
         }, 500);
+      }
+    }
+
+    // ADMIN MOTORBIKER MANAGEMENT
+    if (url.pathname.startsWith("/api/admin/")) {
+      const authorization =
+        request.headers.get("Authorization");
+
+      if (
+        !env.ADMIN_PASSWORD ||
+        authorization !== "Bearer " + env.ADMIN_PASSWORD
+      ) {
+        return json({
+          success: false,
+          message: "Admin access required."
+        }, 401);
+      }
+
+      // VIEW MOTORBIKERS
+      if (
+        url.pathname === "/api/admin/motorbikers" &&
+        request.method === "GET"
+      ) {
+        try {
+          const result = await env.DB.prepare(`
+            SELECT
+              id, name, phone,
+              bike_registration, status, created_at
+            FROM motorbikers
+            ORDER BY created_at DESC
+          `).all();
+
+          return json({
+            success: true,
+            motorbikers: result.results
+          });
+
+        } catch {
+          return json({
+            success: false,
+            message: "Unable to load motorbikers."
+          }, 500);
+        }
+      }
+
+      // APPROVE OR REJECT MOTORBIKER
+      if (
+        url.pathname === "/api/admin/motorbikers/status" &&
+        request.method === "POST"
+      ) {
+        try {
+          const body = await request.json();
+
+          const id = String(body.id || "").trim();
+          const status = String(body.status || "").trim();
+
+          if (
+            !id ||
+            !["approved", "rejected"].includes(status)
+          ) {
+            return json({
+              success: false,
+              message: "Invalid motorbiker or status."
+            }, 400);
+          }
+
+          const result = await env.DB.prepare(`
+            UPDATE motorbikers
+            SET status = ?
+            WHERE id = ?
+          `).bind(status, id).run();
+
+          if (!result.meta.changes) {
+            return json({
+              success: false,
+              message: "Motorbiker not found."
+            }, 404);
+          }
+
+          return json({
+            success: true,
+            message: "Motorbiker status updated.",
+            motorbiker_id: id,
+            status
+          });
+
+        } catch {
+          return json({
+            success: false,
+            message: "Unable to update motorbiker."
+          }, 500);
+        }
       }
     }
 
