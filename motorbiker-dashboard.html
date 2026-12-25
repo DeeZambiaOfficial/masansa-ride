@@ -75,6 +75,7 @@ button:disabled {
   background: #e8f0ff;
   padding: 15px;
   border-radius: 10px;
+  margin-bottom: 12px;
 }
 
 .back {
@@ -88,7 +89,7 @@ button:disabled {
   font-weight: bold;
 }
 
-#loginMessage {
+#loginMessage, #rideMessage {
   white-space: pre-line;
 }
 
@@ -148,35 +149,26 @@ button:disabled {
     </section>
 
     <section class="card">
-  <h2>Available Ride Requests</h2>
+      <h2>Available Ride Requests</h2>
 
-  <div class="notice">
-    <p><strong>Demo ride request</strong></p>
-    <p>Pickup: Twikatane Secondary School</p>
-    <p>Destination: New Market</p>
-    <p>Offered fare: K50</p>
-    <p>Status: Pending</p>
+      <button id="refreshBtn" type="button">
+        Refresh Requests
+      </button>
 
-    <button type="button" disabled>
-      Accept Ride
-    </button>
+      <p id="rideMessage" role="status"></p>
 
-    <button type="button" disabled>
-      Make Counteroffer
-    </button>
-  </div>
-</section>
+      <div id="availableRides">
+        <p class="notice">Loading ride requests...</p>
+      </div>
+    </section>
 
     <section class="card">
-  <h2>My Accepted Rides</h2>
+      <h2>My Accepted Rides</h2>
 
-  <div class="notice">
-    <p>🚕 No accepted rides yet.</p>
-    <p>
-      Your accepted ride requests will appear here.
-    </p>
-  </div>
-</section>
+      <div id="acceptedRides">
+        <p class="notice">Loading accepted rides...</p>
+      </div>
+    </section>
 
   </div>
 
@@ -194,6 +186,133 @@ const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("loginMessage");
 const button = document.getElementById("loginBtn");
 
+const rideMessage = document.getElementById("rideMessage");
+const availableRides = document.getElementById("availableRides");
+const acceptedRides = document.getElementById("acceptedRides");
+
+let credentials = null;
+let refreshTimer = null;
+
+async function apiRequest(path, extra = {}) {
+  const response = await fetch(API + path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      ...credentials,
+      ...extra
+    })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "Request failed.");
+  }
+
+  return data;
+}
+
+function createRideCard(ride, canAccept) {
+  const card = document.createElement("div");
+  card.className = "notice";
+
+  const details = [
+    ["Pickup", ride.pickup],
+    ["Destination", ride.destination],
+    ["Offered fare", "K" + ride.offered_fare],
+    ["Status", ride.status]
+  ];
+
+  if (ride.agreed_fare != null) {
+    details.push(["Agreed fare", "K" + ride.agreed_fare]);
+  }
+
+  if (ride.notes) {
+    details.push(["Notes", ride.notes]);
+  }
+
+  details.forEach(function(detail) {
+    const p = document.createElement("p");
+    p.textContent = detail[0] + ": " + detail[1];
+    card.appendChild(p);
+  });
+
+  if (canAccept) {
+    const accept = document.createElement("button");
+    accept.type = "button";
+    accept.textContent = "Accept Ride";
+
+    accept.onclick = async function() {
+      accept.disabled = true;
+      accept.textContent = "Accepting...";
+
+      try {
+        await apiRequest(
+          "/api/motorbikers/accept-ride",
+          { booking_id: ride.id }
+        );
+
+        rideMessage.style.color = "green";
+        rideMessage.textContent = "Ride accepted successfully!";
+
+        await loadRides();
+
+      } catch (error) {
+        rideMessage.style.color = "red";
+        rideMessage.textContent = error.message;
+
+        accept.disabled = false;
+        accept.textContent = "Accept Ride";
+      }
+    };
+
+    card.appendChild(accept);
+  }
+
+  return card;
+}
+
+function displayRides(container, rides, canAccept) {
+  container.replaceChildren();
+
+  if (!rides.length) {
+    const p = document.createElement("p");
+    p.className = "notice";
+
+    p.textContent = canAccept
+      ? "🚕 No available ride requests yet."
+      : "🚕 No accepted rides yet.";
+
+    container.appendChild(p);
+    return;
+  }
+
+  rides.forEach(function(ride) {
+    container.appendChild(createRideCard(ride, canAccept));
+  });
+}
+
+async function loadRides() {
+  if (!credentials) return;
+
+  try {
+    const results = await Promise.all([
+      apiRequest("/api/motorbikers/available-rides"),
+      apiRequest("/api/motorbikers/accepted-rides")
+    ]);
+
+    displayRides(availableRides, results[0].rides || [], true);
+    displayRides(acceptedRides, results[1].rides || [], false);
+
+  } catch (error) {
+    rideMessage.style.color = "red";
+    rideMessage.textContent =
+      error.message || "Unable to load rides.";
+  }
+}
+
 form.addEventListener("submit", async function(event) {
   event.preventDefault();
 
@@ -201,28 +320,16 @@ form.addEventListener("submit", async function(event) {
   button.textContent = "Logging in...";
   message.textContent = "";
 
+  credentials = {
+    phone: document.getElementById("phone").value.trim(),
+    password: document.getElementById("password").value
+  };
+
   try {
-    const response = await fetch(
-      API + "/api/motorbikers/login",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          phone: document.getElementById("phone").value.trim(),
-          password: document.getElementById("password").value
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success || !data.motorbiker) {
-      throw new Error(data.message || "Login failed.");
-    }
-
+    const data = await apiRequest("/api/motorbikers/login");
     const rider = data.motorbiker;
+
+    if (!rider) throw new Error("Login failed.");
 
     document.getElementById("riderName").textContent =
       "Name: " + rider.name;
@@ -240,21 +347,38 @@ form.addEventListener("submit", async function(event) {
     loginSection.hidden = true;
     dashboard.hidden = false;
 
+    await loadRides();
+
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(loadRides, 30000);
+
   } catch (error) {
+    credentials = null;
     message.style.color = "red";
     message.textContent =
       error.message || "Unable to connect. Try again.";
+
   } finally {
     button.disabled = false;
     button.textContent = "Login";
   }
 });
 
+document.getElementById("refreshBtn").onclick = loadRides;
+
 document.getElementById("logoutBtn").onclick = function() {
+  clearInterval(refreshTimer);
+  credentials = null;
+
   dashboard.hidden = true;
   loginSection.hidden = false;
+
   form.reset();
   message.textContent = "";
+  rideMessage.textContent = "";
+
+  availableRides.replaceChildren();
+  acceptedRides.replaceChildren();
 };
 </script>
 
