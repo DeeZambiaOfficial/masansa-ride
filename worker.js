@@ -120,6 +120,66 @@ export default {
       }
     }
 
+  // MOTORBIKER LOGIN
+if (
+  url.pathname === "/api/motorbikers/login" &&
+  request.method === "POST"
+) {
+  try {
+    const body = await request.json();
+
+    const phone = String(body.phone || "").trim();
+    const password = String(body.password || "");
+
+    if (!phone || !password) {
+      return json({
+        success: false,
+        message: "Enter your phone and password."
+      }, 400);
+    }
+
+    const rider = await env.DB.prepare(`
+      SELECT id, name, phone, bike_registration,
+             password_hash, status
+      FROM motorbikers
+      WHERE phone = ?
+    `).bind(phone).first();
+
+    if (!rider ||
+        !(await verifyPassword(password, rider.password_hash))) {
+      return json({
+        success: false,
+        message: "Invalid phone or password."
+      }, 401);
+    }
+
+    if (rider.status !== "approved") {
+      return json({
+        success: false,
+        message: "Account is not approved."
+      }, 403);
+    }
+
+    return json({
+      success: true,
+      message: "Login successful.",
+      motorbiker: {
+        id: rider.id,
+        name: rider.name,
+        phone: rider.phone,
+        bike_registration: rider.bike_registration,
+        status: rider.status
+      }
+    });
+
+  } catch {
+    return json({
+      success: false,
+      message: "Unable to login."
+    }, 500);
+  }
+}
+    
     // MOTORBIKER REGISTRATION
     if (
       url.pathname === "/api/motorbikers/register" &&
