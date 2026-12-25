@@ -1,4 +1,4 @@
-// Masansa Ride API - Passenger Booking System
+// Masansa Ride API
 
 const headers = {
   "Content-Type": "application/json",
@@ -13,6 +13,38 @@ function json(data, status = 200) {
     status,
     headers
   });
+}
+
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const hash = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: 100000,
+      hash: "SHA-256"
+    },
+    key,
+    256
+  );
+
+  const hex = bytes =>
+    Array.from(bytes, b =>
+      b.toString(16).padStart(2, "0")
+    ).join("");
+
+  return "pbkdf2$100000$" +
+    hex(salt) + "$" +
+    hex(new Uint8Array(hash));
 }
 
 export default {
@@ -43,6 +75,79 @@ export default {
       }
     }
 
+    // MOTORBIKER REGISTRATION
+    if (
+      url.pathname === "/api/motorbikers/register" &&
+      request.method === "POST"
+    ) {
+      try {
+        const body = await request.json();
+
+        const name = String(body.name || "").trim();
+        const phone = String(body.phone || "").trim();
+        const bike = String(
+          body.bike_registration || ""
+        ).trim();
+
+        const password = String(body.password || "");
+
+        if (!name || !phone || !bike) {
+          return json({
+            success: false,
+            message: "Complete all required fields."
+          }, 400);
+        }
+
+        if (password.length < 8) {
+          return json({
+            success: false,
+            message: "Password must have at least 8 characters."
+          }, 400);
+        }
+
+        const existing = await env.DB.prepare(`
+          SELECT id FROM motorbikers WHERE phone = ?
+        `).bind(phone).first();
+
+        if (existing) {
+          return json({
+            success: false,
+            message: "Phone number already registered."
+          }, 409);
+        }
+
+        const id = crypto.randomUUID();
+        const passwordHash = await hashPassword(password);
+
+        await env.DB.prepare(`
+          INSERT INTO motorbikers (
+            id, name, phone, bike_registration,
+            password_hash, status
+          )
+          VALUES (?, ?, ?, ?, ?, 'pending')
+        `).bind(
+          id,
+          name,
+          phone,
+          bike,
+          passwordHash
+        ).run();
+
+        return json({
+          success: true,
+          message: "Registration submitted for approval.",
+          motorbiker_id: id,
+          status: "pending"
+        }, 201);
+
+      } catch {
+        return json({
+          success: false,
+          message: "Unable to register motorbiker."
+        }, 500);
+      }
+    }
+
     // CREATE PASSENGER BOOKING
     if (
       url.pathname === "/api/bookings" &&
@@ -54,7 +159,9 @@ export default {
         const name = String(body.name || "").trim();
         const phone = String(body.phone || "").trim();
         const pickup = String(body.pickup || "").trim();
-        const destination = String(body.destination || "").trim();
+        const destination = String(
+          body.destination || ""
+        ).trim();
         const notes = String(body.notes || "").trim();
         const fare = Number(body.offered_fare);
 
