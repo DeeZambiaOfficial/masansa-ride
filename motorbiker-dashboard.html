@@ -205,73 +205,26 @@ async function apiRequest(path, extra = {}) {
     })
   });
 
-  const data = await response.json();
+  const raw = await response.text();
+
+  let data;
+
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw new Error(
+      "HTTP " + response.status + ": " + raw
+    );
+  }
 
   if (!response.ok || !data.success) {
-    throw new Error(data.message || "Request failed.");
+    throw new Error(
+      "HTTP " + response.status + ": " +
+      (data.message || "Request failed.")
+    );
   }
 
   return data;
-}
-
-function createRideCard(ride, canAccept) {
-  const card = document.createElement("div");
-  card.className = "notice";
-
-  const details = [
-    ["Pickup", ride.pickup],
-    ["Destination", ride.destination],
-    ["Offered fare", "K" + ride.offered_fare],
-    ["Status", ride.status]
-  ];
-
-  if (ride.agreed_fare != null) {
-    details.push(["Agreed fare", "K" + ride.agreed_fare]);
-  }
-
-  if (ride.notes) {
-    details.push(["Notes", ride.notes]);
-  }
-
-  details.forEach(function(detail) {
-    const p = document.createElement("p");
-    p.textContent = detail[0] + ": " + detail[1];
-    card.appendChild(p);
-  });
-
-  if (canAccept) {
-    const accept = document.createElement("button");
-    accept.type = "button";
-    accept.textContent = "Accept Ride";
-
-    accept.onclick = async function() {
-      accept.disabled = true;
-      accept.textContent = "Accepting...";
-
-      try {
-        await apiRequest(
-          "/api/motorbikers/accept-ride",
-          { booking_id: ride.id }
-        );
-
-        rideMessage.style.color = "green";
-        rideMessage.textContent = "Ride accepted successfully!";
-
-        await loadRides();
-
-      } catch (error) {
-        rideMessage.style.color = "red";
-        rideMessage.textContent = error.message;
-
-        accept.disabled = false;
-        accept.textContent = "Accept Ride";
-      }
-    };
-
-    card.appendChild(accept);
-  }
-
-  return card;
 }
 
 function displayRides(container, rides, canAccept) {
