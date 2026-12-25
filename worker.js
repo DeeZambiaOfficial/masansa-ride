@@ -329,6 +329,120 @@ if (
       }
     }
 
+      // MOTORBIKER RIDE REQUESTS
+    if (
+      [
+        "/api/motorbikers/available-rides",
+        "/api/motorbikers/accepted-rides",
+        "/api/motorbikers/accept-ride"
+      ].includes(url.pathname) &&
+      request.method === "POST"
+    ) {
+      try {
+        const body = await request.json();
+
+        const phone = String(body.phone || "").trim();
+        const password = String(body.password || "");
+
+        const rider = await env.DB.prepare(`
+          SELECT id, password_hash, status
+          FROM motorbikers
+          WHERE phone = ?
+        `).bind(phone).first();
+
+        if (
+          !rider ||
+          rider.status !== "approved" ||
+          !(await verifyPassword(password, rider.password_hash))
+        ) {
+          return json({
+            success: false,
+            message: "Please log in again."
+          }, 401);
+        }
+
+        // AVAILABLE RIDES
+        if (url.pathname ===
+            "/api/motorbikers/available-rides") {
+
+          const result = await env.DB.prepare(`
+            SELECT id, pickup, destination,
+                   offered_fare, notes, status, created_at
+            FROM bookings
+            WHERE status = 'pending'
+              AND rider_id IS NULL
+            ORDER BY created_at DESC
+          `).all();
+
+          return json({
+            success: true,
+            rides: result.results
+          });
+        }
+
+        // MY ACCEPTED RIDES
+        if (url.pathname ===
+            "/api/motorbikers/accepted-rides") {
+
+          const result = await env.DB.prepare(`
+            SELECT id, pickup, destination,
+                   offered_fare, agreed_fare,
+                   notes, status, created_at
+            FROM bookings
+            WHERE rider_id = ?
+            ORDER BY created_at DESC
+          `).bind(rider.id).all();
+
+          return json({
+            success: true,
+            rides: result.results
+          });
+        }
+
+        // ACCEPT RIDE
+        if (url.pathname ===
+            "/api/motorbikers/accept-ride") {
+
+          const bookingId =
+            String(body.booking_id || "").trim();
+
+          if (!bookingId) {
+            return json({
+              success: false,
+              message: "Booking ID is required."
+            }, 400);
+          }
+
+          const result = await env.DB.prepare(`
+            UPDATE bookings
+            SET rider_id = ?,
+                agreed_fare = offered_fare,
+                status = 'accepted'
+            WHERE id = ?
+              AND status = 'pending'
+              AND rider_id IS NULL
+          `).bind(rider.id, bookingId).run();
+
+          if (!result.meta.changes) {
+            return json({
+              success: false,
+              message: "This ride is no longer available."
+            }, 409);
+          }
+
+          return json({
+            success: true,
+            message: "Ride accepted successfully."
+          });
+        }
+
+      } catch {
+        return json({
+          success: false,
+          message: "Unable to process ride request."
+        }, 500);
+      }
+    } 
     // ADMIN MOTORBIKER MANAGEMENT
     if (url.pathname.startsWith("/api/admin/")) {
       const authorization =
