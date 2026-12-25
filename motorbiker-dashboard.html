@@ -1,67 +1,101 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motorbiker Dashboard | Masansa Ride</title>
 
-  <title>Motorbiker Dashboard | Masansa Ride</title>
+<style>
+* { box-sizing: border-box; }
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f3f6fa;
+  color: #17243b;
+}
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f3f6fa;
-      color: #17243b;
-    }
+header {
+  background: #0759cf;
+  color: white;
+  text-align: center;
+  padding: 22px;
+}
 
-    header {
-      background: #0759cf;
-      color: white;
-      text-align: center;
-      padding: 22px;
-    }
+main {
+  max-width: 850px;
+  margin: auto;
+  padding: 18px;
+}
 
-    main {
-      max-width: 850px;
-      margin: auto;
-      padding: 18px;
-    }
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  margin-bottom: 16px;
+  box-shadow: 0 3px 12px #00000012;
+}
 
-    .card {
-      background: white;
-      padding: 20px;
-      border-radius: 15px;
-      margin-bottom: 16px;
-      box-shadow: 0 3px 12px #00000012;
-    }
+h2 {
+  color: #0759cf;
+  margin-top: 0;
+}
 
-    h2 {
-      color: #0759cf;
-      margin-top: 0;
-    }
+label {
+  display: block;
+  font-weight: bold;
+  margin-top: 14px;
+}
 
-    .notice {
-      background: #e8f0ff;
-      padding: 15px;
-      border-radius: 10px;
-    }
+input, button {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 16px;
+  margin-top: 8px;
+}
 
-    .back {
-      display: block;
-      text-align: center;
-      background: #0759cf;
-      color: white;
-      text-decoration: none;
-      padding: 14px;
-      border-radius: 10px;
-      font-weight: bold;
-    }
-  </style>
+input {
+  border: 1px solid #ccc;
+}
+
+button {
+  background: #0759cf;
+  color: white;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .6;
+}
+
+.notice {
+  background: #e8f0ff;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.back {
+  display: block;
+  text-align: center;
+  background: #0759cf;
+  color: white;
+  text-decoration: none;
+  padding: 14px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+#loginMessage {
+  white-space: pre-line;
+}
+
+[hidden] {
+  display: none !important;
+}
+</style>
 </head>
 
 <body>
@@ -73,38 +107,139 @@
 
 <main>
 
-  <section class="card">
+  <section class="card" id="loginSection">
     <h2>Motorbiker Login</h2>
-    <p class="notice">
-      Motorbiker login is not yet available.
+
+    <form id="loginForm">
+
+      <label for="phone">Phone number</label>
+      <input id="phone" type="tel" required
+        autocomplete="username"
+        placeholder="Enter registered phone number">
+
+      <label for="password">Password</label>
+      <input id="password" type="password" required
+        autocomplete="current-password"
+        placeholder="Enter your password">
+
+      <button id="loginBtn" type="submit">
+        Login
+      </button>
+
+    </form>
+
+    <p id="loginMessage" role="status"></p>
+
+    <p>
+      New motorbiker?
+      <a href="motorbiker-register.html">Register here</a>
     </p>
   </section>
 
-  <section class="card">
-    <h2>Motorbiker Profile</h2>
-    <p>Name: —</p>
-    <p>Phone: —</p>
-    <p>Bike registration: —</p>
-    <p>Account status: —</p>
-  </section>
+  <div id="dashboard" hidden>
 
-  <section class="card">
-    <h2>Available Ride Requests</h2>
-    <p class="notice">
-      No ride requests loaded yet.
-    </p>
-  </section>
+    <section class="card">
+      <h2>Motorbiker Profile</h2>
+      <p id="riderName"></p>
+      <p id="riderPhone"></p>
+      <p id="riderBike"></p>
+      <p id="riderStatus"></p>
+      <button id="logoutBtn" type="button">Logout</button>
+    </section>
 
-  <section class="card">
-    <h2>My Accepted Rides</h2>
-    <p>No accepted rides loaded yet.</p>
-  </section>
+    <section class="card">
+      <h2>Available Ride Requests</h2>
+      <p class="notice">
+        Ride requests are not connected yet.
+      </p>
+    </section>
 
-  <a class="back" href="index.html">
-    Back to Home
-  </a>
+    <section class="card">
+      <h2>My Accepted Rides</h2>
+      <p class="notice">
+        No accepted rides loaded yet.
+      </p>
+    </section>
+
+  </div>
+
+  <a class="back" href="index.html">Back to Home</a>
 
 </main>
+
+<script>
+const API =
+  "https://masansa-ride-api.danielnyiro2.workers.dev";
+
+const form = document.getElementById("loginForm");
+const loginSection = document.getElementById("loginSection");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("loginMessage");
+const button = document.getElementById("loginBtn");
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  button.disabled = true;
+  button.textContent = "Logging in...";
+  message.textContent = "";
+
+  try {
+    const response = await fetch(
+      API + "/api/motorbikers/login",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          phone: document.getElementById("phone").value.trim(),
+          password: document.getElementById("password").value
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success || !data.motorbiker) {
+      throw new Error(data.message || "Login failed.");
+    }
+
+    const rider = data.motorbiker;
+
+    document.getElementById("riderName").textContent =
+      "Name: " + rider.name;
+
+    document.getElementById("riderPhone").textContent =
+      "Phone: " + rider.phone;
+
+    document.getElementById("riderBike").textContent =
+      "Bike registration: " + rider.bike_registration;
+
+    document.getElementById("riderStatus").textContent =
+      "Account status: " + rider.status;
+
+    form.reset();
+    loginSection.hidden = true;
+    dashboard.hidden = false;
+
+  } catch (error) {
+    message.style.color = "red";
+    message.textContent =
+      error.message || "Unable to connect. Try again.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Login";
+  }
+});
+
+document.getElementById("logoutBtn").onclick = function() {
+  dashboard.hidden = true;
+  loginSection.hidden = false;
+  form.reset();
+  message.textContent = "";
+};
+</script>
 
 </body>
 </html>
