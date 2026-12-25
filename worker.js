@@ -47,6 +47,51 @@ async function hashPassword(password) {
     hex(new Uint8Array(hash));
 }
 
+async function verifyPassword(password, storedHash) {
+  const parts = String(storedHash).split("$");
+
+  if (
+    parts.length !== 4 ||
+    parts[0] !== "pbkdf2" ||
+    parts[1] !== "100000" ||
+    !/^[0-9a-f]{32}$/i.test(parts[2]) ||
+    !/^[0-9a-f]{64}$/i.test(parts[3])
+  ) {
+    return false;
+  }
+
+  const fromHex = value =>
+    Uint8Array.from(
+      value.match(/.{2}/g),
+      byte => parseInt(byte, 16)
+    );
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const hash = new Uint8Array(
+    await crypto.subtle.deriveBits({
+      name: "PBKDF2",
+      salt: fromHex(parts[2]),
+      iterations: 100000,
+      hash: "SHA-256"
+    }, key, 256)
+  );
+
+  const expected = fromHex(parts[3]);
+  let difference = 0;
+
+  for (let i = 0; i < hash.length; i++) {
+    difference |= hash[i] ^ expected[i];
+  }
+
+  return difference === 0;
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
