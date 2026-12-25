@@ -443,6 +443,53 @@ if (
         }, 500);
       }
     } 
+        // PASSENGER RIDE STATUS
+    if (
+      url.pathname === "/api/bookings/status" &&
+      request.method === "POST"
+    ) {
+      try {
+        const body = await request.json();
+        const bookingId = String(body.booking_id || "").trim();
+        const phone = String(body.phone || "").trim();
+
+        if (!bookingId || !phone) {
+          return json({
+            success: false,
+            message: "Enter your booking ID and phone number."
+          }, 400);
+        }
+
+        const booking = await env.DB.prepare(`
+          SELECT
+            b.id, b.pickup, b.destination,
+            b.offered_fare, b.agreed_fare, b.status,
+            r.name AS rider_name,
+            r.bike_registration
+          FROM bookings b
+          JOIN passengers p ON p.id = b.passenger_id
+          LEFT JOIN riders r ON r.id = b.rider_id
+          WHERE b.id = ? AND p.phone = ?
+        `).bind(bookingId, phone).first();
+
+        if (!booking) {
+          return json({
+            success: false,
+            message: "Booking not found. Check your details."
+          }, 404);
+        }
+
+        return json({
+          success: true,
+          booking
+        });
+      } catch {
+        return json({
+          success: false,
+          message: "Unable to check ride status."
+        }, 500);
+      }
+    }
     // ADMIN MOTORBIKER MANAGEMENT
     if (url.pathname.startsWith("/api/admin/")) {
       const authorization =
