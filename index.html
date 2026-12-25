@@ -336,6 +336,9 @@ function setText(id, value) {
 }
 
 function showTracking(bookingId, data) {
+    sessionStorage.setItem("masansaRideTracking",
+    JSON.stringify({ bookingId, data })
+  );
   clearInterval(trackingTimer);
 
   tracking = {
@@ -576,6 +579,16 @@ form.addEventListener("submit", async function(event) {
   }
 });
 
+  try {
+  const saved = sessionStorage.getItem("masansaRideTracking");
+
+  if (saved) {
+    const booking = JSON.parse(saved);
+    showTracking(booking.bookingId, booking.data);
+  }
+} catch (error) {
+  console.log("Unable to restore booking.");
+}
 </script>
 
 </body>
