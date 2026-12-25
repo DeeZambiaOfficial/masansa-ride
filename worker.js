@@ -526,12 +526,14 @@ if (
             status
           });
 
-        } catch {
-          return json({
-            success: false,
-            message: "Unable to update motorbiker."
-          }, 500);
-        }
+              } catch (error) {
+        console.error("Ride request error:", error);
+
+        return json({
+          success: false,
+          message: "Ride error: " + error.message
+        }, 500);
+      }
       }
     }
 
