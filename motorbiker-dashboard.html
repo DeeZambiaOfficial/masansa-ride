@@ -145,7 +145,10 @@ button:disabled {
       <p id="riderPhone"></p>
       <p id="riderBike"></p>
       <p id="riderStatus"></p>
-      <button id="logoutBtn" type="button">Logout</button>
+
+      <button id="logoutBtn" type="button">
+        Logout
+      </button>
     </section>
 
     <section class="card">
@@ -227,6 +230,68 @@ async function apiRequest(path, extra = {}) {
   return data;
 }
 
+function createRideCard(ride, canAccept) {
+  const card = document.createElement("div");
+  card.className = "notice";
+
+  const details = [
+    ["Pickup", ride.pickup],
+    ["Destination", ride.destination],
+    ["Offered fare", "K" + ride.offered_fare],
+    ["Status", ride.status]
+  ];
+
+  if (ride.agreed_fare != null) {
+    details.push(["Agreed fare", "K" + ride.agreed_fare]);
+  }
+
+  if (ride.notes) {
+    details.push(["Notes", ride.notes]);
+  }
+
+  details.forEach(function(detail) {
+    const p = document.createElement("p");
+    p.textContent = detail[0] + ": " + detail[1];
+    card.appendChild(p);
+  });
+
+  if (canAccept) {
+    const accept = document.createElement("button");
+    accept.type = "button";
+    accept.textContent = "Accept Ride";
+
+    accept.onclick = async function() {
+      accept.disabled = true;
+      accept.textContent = "Accepting...";
+
+      try {
+        await apiRequest(
+          "/api/motorbikers/accept-ride",
+          { booking_id: ride.id }
+        );
+
+        rideMessage.style.color = "green";
+        rideMessage.textContent =
+          "Ride accepted successfully!";
+
+        await loadRides();
+
+      } catch (error) {
+        rideMessage.style.color = "red";
+        rideMessage.textContent =
+          error.message || "Unable to accept ride.";
+
+        accept.disabled = false;
+        accept.textContent = "Accept Ride";
+      }
+    };
+
+    card.appendChild(accept);
+  }
+
+  return card;
+}
+
 function displayRides(container, rides, canAccept) {
   container.replaceChildren();
 
@@ -243,7 +308,9 @@ function displayRides(container, rides, canAccept) {
   }
 
   rides.forEach(function(ride) {
-    container.appendChild(createRideCard(ride, canAccept));
+    container.appendChild(
+      createRideCard(ride, canAccept)
+    );
   });
 }
 
@@ -256,8 +323,17 @@ async function loadRides() {
       apiRequest("/api/motorbikers/accepted-rides")
     ]);
 
-    displayRides(availableRides, results[0].rides || [], true);
-    displayRides(acceptedRides, results[1].rides || [], false);
+    displayRides(
+      availableRides,
+      results[0].rides || [],
+      true
+    );
+
+    displayRides(
+      acceptedRides,
+      results[1].rides || [],
+      false
+    );
 
   } catch (error) {
     rideMessage.style.color = "red";
@@ -282,7 +358,9 @@ form.addEventListener("submit", async function(event) {
     const data = await apiRequest("/api/motorbikers/login");
     const rider = data.motorbiker;
 
-    if (!rider) throw new Error("Login failed.");
+    if (!rider) {
+      throw new Error("Login failed.");
+    }
 
     document.getElementById("riderName").textContent =
       "Name: " + rider.name;
@@ -299,6 +377,7 @@ form.addEventListener("submit", async function(event) {
     form.reset();
     loginSection.hidden = true;
     dashboard.hidden = false;
+    rideMessage.textContent = "";
 
     await loadRides();
 
